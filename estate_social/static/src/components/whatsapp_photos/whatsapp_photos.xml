@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="estate_social.WhatsappPhotosShare">
+        <div class="o_estate_wa_photos p-3">
+            <div class="o_estate_wa_grid">
+                <img t-foreach="imageIds" t-as="id" t-key="id" t-att-src="thumbUrl(id)"
+                     class="o_estate_wa_thumb" alt="Foto de la propiedad"/>
+            </div>
+            <label class="form-label mt-3 mb-1 text-muted small">Mensaje que acompaña a las fotos</label>
+            <textarea class="form-control" rows="6" t-model="state.text"/>
+            <div class="d-flex flex-wrap gap-2 mt-3">
+                <button t-if="!state.loading and canShareFiles" type="button"
+                        class="btn btn-success" t-on-click="shareNative">
+                    <i class="fa fa-whatsapp me-1"/>Compartir fotos
+                </button>
+                <button type="button" t-att-disabled="state.busy"
+                        t-attf-class="btn {{ !state.loading and canShareFiles ? 'btn-outline-secondary' : 'btn-success' }}"
+                        t-on-click="downloadAndOpen">
+                    <i class="fa fa-download me-1"/>Descargar fotos y abrir WhatsApp
+                </button>
+                <button type="button" class="btn btn-link" t-on-click="close">Cancelar</button>
+            </div>
+            <div t-if="state.loading" class="text-muted small mt-2">
+                <i class="fa fa-spinner fa-spin me-1"/>Preparando las fotos…
+            </div>
+            <div t-elif="canShareFiles" class="text-muted small mt-2">
+                “Compartir fotos” abre el menú del teléfono: elige WhatsApp y el contacto.
+            </div>
+            <div t-else="" class="text-muted small mt-2">
+                En la computadora: se descargan las fotos, el mensaje queda copiado y se abre
+                WhatsApp; arrastra las fotos al chat.
+            </div>
+        </div>
+    </t>
+</templates>

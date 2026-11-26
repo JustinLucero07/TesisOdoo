@@ -13,6 +13,7 @@ import 'ficha_download.dart';
 import 'property_detail_screen.dart';
 import 'property_form_screen.dart';
 import 'property_model.dart';
+import 'whatsapp_share.dart';
 
 class PropertyCard extends StatefulWidget {
   final Property property;
@@ -482,7 +483,9 @@ class _PropertyCardState extends State<PropertyCard> {
                                 final origin = box != null && box.hasSize
                                     ? box.localToGlobal(Offset.zero) & box.size
                                     : null;
-                                FichaDownloader.shareCommercialWhatsapp(
+                                WhatsappShare.show(
+                                  context: context,
+                                  odoo: widget.odoo,
                                   property: p,
                                   sharePositionOrigin: origin,
                                 );
@@ -773,22 +776,10 @@ class _PropertyQuickActionSheet extends StatelessWidget {
   });
 
   Future<void> _shareWhatsApp(BuildContext context) async {
-    Navigator.of(context).pop();
-    final title = property.title.isNotEmpty
-        ? property.title
-        : property.reference;
-    final price = currency.format(property.displayPrice);
-    final msg = Uri.encodeComponent(
-      'Hola, te comparto esta propiedad de Inmobi:\n'
-      '*$title*\n'
-      'Precio: $price\n'
-      'Ubicación: ${property.city} ${property.sector}\n'
-      'Ver catálogo: https://inmobi.com.ec/catalogo/',
-    );
-    final url = Uri.parse('https://wa.me/?text=$msg');
-    if (await canLaunchUrl(url)) {
-      await launchUrl(url, mode: LaunchMode.externalApplication);
-    }
+    final navigator = Navigator.of(context);
+    final parent = navigator.context;
+    navigator.pop();
+    await WhatsappShare.show(context: parent, odoo: odoo, property: property);
   }
 
   void _copyLink(BuildContext context) {

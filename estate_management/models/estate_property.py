@@ -323,6 +323,10 @@ class EstateProperty(models.Model):
     wp_post_id = fields.Integer(
         string='WordPress Post ID', readonly=True, index='btree_not_null')
     wp_published = fields.Boolean(string='Publicado en WordPress', default=False)
+    wp_link = fields.Char(
+        string='Enlace en la web', readonly=True, copy=False,
+        help='Dirección de la propiedad en la página web. Al compartirla por '
+             'WhatsApp se ve con la foto principal y el título.')
     wp_post_id_backup = fields.Integer(
         string='WordPress Post ID (Backup)', readonly=True,
         help='Almacena el Post ID original al desvincular, permitiendo re-enlazar sin perder la referencia.')
@@ -1294,6 +1298,17 @@ class EstateProperty(models.Model):
             'target': 'new',
             'context': {'edit_deal_mode': True},
         }
+
+    def _estate_web_url(self):
+        """Enlace de la propiedad en la web, o False si no está publicada."""
+        self.ensure_one()
+        if not (self.wp_published and self.wp_post_id):
+            return False
+        if self.wp_link:
+            return self.wp_link
+        base = (self.env['ir.config_parameter'].sudo().get_param('estate_wp.url') or '').rstrip('/')
+        # WordPress redirige ?p=ID a la dirección real de la propiedad.
+        return '%s/?p=%d' % (base, self.wp_post_id) if base else False
 
     def action_set_rented(self):
         """Arriendo directo (sin ventana): mismo cálculo que la ventana con los

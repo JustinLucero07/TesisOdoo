@@ -600,7 +600,11 @@ class EstatePropertyWordPress(models.Model):
                 api_url, json=post_data, auth=cfg['auth'], headers=headers, timeout=120)
 
         if response.status_code in (200, 201):
-            return response.json().get('id', 0)
+            data = response.json()
+            # Se guarda la dirección real del post para compartirla por WhatsApp.
+            if data.get('link') and data.get('link') != self.wp_link:
+                self.with_context(no_wp_sync=True).write({'wp_link': data['link']})
+            return data.get('id', 0)
         else:
             _logger.error(f"WP create/update error: {response.text[:500]}")
             return 0

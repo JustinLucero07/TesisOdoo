@@ -30,6 +30,7 @@ import 'property_service.dart';
 import 'wordpress_section.dart';
 import '../../core/api/odoo_json.dart';
 import '../../core/utils/formats.dart';
+import 'whatsapp_share.dart';
 
 class PropertyDetailScreen extends StatefulWidget {
   final int propertyId;
@@ -159,17 +160,13 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
     final origin = box != null && box.hasSize
         ? box.localToGlobal(Offset.zero) & box.size
         : null;
-    final ok = await FichaDownloader.shareCommercialWhatsapp(
+    if (!mounted) return;
+    await WhatsappShare.show(
+      context: context,
+      odoo: _odoo,
       property: _property!,
       sharePositionOrigin: origin,
     );
-    if (!ok && mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('No se pudo abrir WhatsApp para compartir.'),
-        ),
-      );
-    }
   }
 
   bool get _hasGpsCoords {
@@ -940,10 +937,7 @@ class _PropertyDetailScreenState extends State<PropertyDetailScreen> {
                     ('Tipo de operación', p.isForSale ? 'Venta' : 'Arriendo'),
                     if (p.bottomPrice > 0)
                       ('Precio tope (mínimo)', currency.format(p.bottomPrice)),
-                    (
-                      'Comisión',
-                      '${Fmt.percent(p.commissionPercentage)}',
-                    ),
+                    ('Comisión', '${Fmt.percent(p.commissionPercentage)}'),
                     if (p.dateListed != null)
                       ('Publicada desde', dateFmt.format(p.dateListed!)),
                     if (p.daysOnMarket > 0)

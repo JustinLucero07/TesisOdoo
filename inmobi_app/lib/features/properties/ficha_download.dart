@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 
 import '../../core/api/odoo_client.dart';
 import '../../core/theme/app_theme.dart';
+import '../../core/utils/formats.dart';
 import '../../core/utils/phone_utils.dart';
 import 'property_model.dart';
 
@@ -313,12 +314,9 @@ class FichaDownloader {
     }
   }
 
-  static Future<bool> shareCommercialWhatsapp({
-    required Property property,
-    String? phone,
-    Rect? sharePositionOrigin,
-    BuildContext? context,
-  }) async {
+  /// Texto comercial de la propiedad para WhatsApp. [webUrl] es el enlace a
+  /// la página de la propiedad (vacío si no está publicada o no se quiere).
+  static String commercialMessage(Property property, {String webUrl = ''}) {
     final title = property.title.isEmpty ? property.reference : property.title;
     final location = [
       property.sector,
@@ -331,7 +329,8 @@ class FichaDownloader {
     buffer.writeln('🏢 *$title*');
     if (location.isNotEmpty) buffer.writeln('📍 *Ubicación:* $location');
     buffer.writeln(
-      '💰 *Precio:* \$${property.displayPrice.toStringAsFixed(0)}',
+      '💰 *Precio:* ${Fmt.money().format(property.displayPrice)}'
+      '${property.isForSale ? '' : ' al mes'}',
     );
     if (property.area > 0) {
       buffer.writeln(
@@ -350,15 +349,28 @@ class FichaDownloader {
       buffer.writeln('🚗 *Parqueaderos:* ${property.parkingSpaces}');
     }
 
-    if (property.wpUrl.isNotEmpty) {
-      buffer.writeln('\n🔗 *Ver detalles y fotos online:* ${property.wpUrl}');
+    if (webUrl.isNotEmpty) {
+      buffer.writeln('\n🔗 *Ver detalles y fotos online:* $webUrl');
     }
 
     buffer.writeln(
       '\n📲 *Contáctanos para más información o coordinar una visita.*',
     );
 
-    final message = buffer.toString();
+    return buffer.toString();
+  }
+
+  static Future<bool> shareCommercialWhatsapp({
+    required Property property,
+    String? phone,
+    Rect? sharePositionOrigin,
+    BuildContext? context,
+  }) async {
+    final title = property.title.isEmpty ? property.reference : property.title;
+    final message = commercialMessage(
+      property,
+      webUrl: property.wpPublished ? property.wpUrl : '',
+    );
 
     Rect? origin = sharePositionOrigin;
     if (origin == null && context != null && context.mounted) {

@@ -63,6 +63,10 @@ class EstatePropertyImage(models.Model):
             return imagenes.action_download_image()
         return imagenes._build_zip_download()
 
+    def estate_share_zip_url(self):
+        """Dirección de descarga del ZIP con estas fotos (para compartirlas)."""
+        return self._build_zip_download()['url']
+
     def _build_zip_download(self, nombre_zip=None):
         """Arma el ZIP y lo entrega por descarga."""
         buffer = io.BytesIO()
