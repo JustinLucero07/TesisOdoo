@@ -177,9 +177,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Eliminar'),
           ),
@@ -670,6 +668,7 @@ class _LeadDetailScreenState extends State<LeadDetailScreen>
                   initialPropertyName: lead.targetPropertyName,
                   initialClientId: lead.partnerId,
                   initialClientName: lead.partnerName,
+                  initialLeadId: lead.id,
                 ),
               ),
             );
@@ -2417,9 +2416,7 @@ class _SaleOrderDetailSheetState extends State<_SaleOrderDetailSheet> {
               Container(
                 padding: const EdgeInsets.all(16),
                 decoration: BoxDecoration(
-                  color: isDark
-                      ? AppColors.darkCard
-                      : const Color(0xFFF8FAFC),
+                  color: isDark ? AppColors.darkCard : const Color(0xFFF8FAFC),
                   borderRadius: BorderRadius.circular(14),
                   border: Border.all(
                     color: isDark ? Colors.white12 : const Color(0xFFE2E8F0),

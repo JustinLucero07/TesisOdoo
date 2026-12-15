@@ -266,9 +266,7 @@ class _InmobiExecutiveDrawer extends StatelessWidget {
             child: const Text('Cancelar'),
           ),
           FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.accent,
-            ),
+            style: FilledButton.styleFrom(backgroundColor: AppColors.accent),
             onPressed: () => Navigator.of(ctx).pop(true),
             child: const Text('Cerrar sesión'),
           ),
@@ -462,7 +460,8 @@ class _InmobiExecutiveDrawer extends StatelessWidget {
                       Navigator.of(context).pop();
                       Navigator.of(context).push(
                         MaterialPageRoute(
-                          builder: (_) => const ContactListScreen(),
+                          builder: (_) =>
+                              const ContactListScreen(standalone: true),
                         ),
                       );
                     },
@@ -560,9 +559,7 @@ class _InmobiExecutiveDrawer extends StatelessWidget {
             Container(
               padding: const EdgeInsets.fromLTRB(16, 10, 16, 20),
               decoration: BoxDecoration(
-                color: isDark
-                    ? AppColors.darkSurface
-                    : const Color(0xFFF8FAFC),
+                color: isDark ? AppColors.darkSurface : const Color(0xFFF8FAFC),
                 border: Border(
                   top: BorderSide(
                     color: isDark
@@ -707,7 +704,6 @@ class _DrawerActionTile extends StatelessWidget {
     );
   }
 }
-
 
 /// Franja que avisa que se están viendo datos guardados por falta de internet.
 class OfflineBanner extends StatelessWidget {

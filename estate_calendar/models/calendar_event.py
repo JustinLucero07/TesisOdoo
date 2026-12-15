@@ -219,6 +219,23 @@ class CalendarEvent(models.Model):
         return self.env['crm.lead']
 
     @api.model
+    def _estate_guess_lead_id(self, partner_id, property_id=False):
+        """Lead al que pertenece una visita que llegó sin él (por ejemplo, creada
+        desde la app): el del mismo cliente, preferiblemente el que tiene esta
+        propiedad como propiedad de interés; si no, el más reciente."""
+        if not partner_id:
+            return False
+        leads = self.env['crm.lead'].sudo().search([
+            ('partner_id', '=', partner_id),
+            ('type', '=', 'opportunity'),
+        ], order='write_date desc')
+        if property_id:
+            same = leads.filtered(lambda l: l.target_property_id.id == property_id)
+            if same:
+                return same[0].id
+        return leads[:1].id or False
+
+    @api.model
     def default_get(self, fields_list):
         res = super().default_get(fields_list)
         if 'name' in fields_list and not res.get('name'):
@@ -274,6 +291,11 @@ class CalendarEvent(models.Model):
     @api.model_create_multi
     def create(self, vals_list):
         for vals in vals_list:
+            # Visitas sin lead (las de la app no lo mandaban): se unen al lead
+            # del cliente para que salgan en "Propiedades visitadas".
+            if not vals.get('lead_id') and vals.get('client_id') and vals.get('appointment_type'):
+                vals['lead_id'] = self._estate_guess_lead_id(
+                    vals['client_id'], vals.get('property_id'))
             if not vals.get('name'):
                 prop_id = vals.get('property_id')
                 lead_id = vals.get('lead_id')

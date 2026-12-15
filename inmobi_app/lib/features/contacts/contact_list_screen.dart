@@ -14,7 +14,11 @@ import 'contact_model.dart';
 import 'contact_service.dart';
 
 class ContactListScreen extends StatefulWidget {
-  const ContactListScreen({super.key});
+  const ContactListScreen({super.key, this.standalone = false});
+
+  /// Abierta como pantalla aparte (desde Opciones o el menú): lleva su barra
+  /// con título y "volver". Dentro del CRM ya está bajo la barra de la app.
+  final bool standalone;
 
   @override
   State<ContactListScreen> createState() => _ContactListScreenState();
@@ -128,6 +132,7 @@ class _ContactListScreenState extends State<ContactListScreen> {
   Widget build(BuildContext context) {
     final colors = AppColors.of(context);
     return Scaffold(
+      appBar: widget.standalone ? AppBar(title: const Text('Contactos')) : null,
       body: Column(
         children: [
           Padding(
@@ -347,10 +352,15 @@ class _ContactTile extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        contact.name,
+                        contact.name.trim().isEmpty
+                            ? 'Sin nombre'
+                            : contact.name,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
+                        style: TextStyle(
+                          fontStyle: contact.name.trim().isEmpty
+                              ? FontStyle.italic
+                              : FontStyle.normal,
                           fontWeight: FontWeight.w700,
                           fontSize: 14.5,
                           letterSpacing: -0.2,

@@ -221,7 +221,9 @@ class SettingsScreen extends StatelessWidget {
             title: 'Directorio de contactos',
             subtitle: 'Propietarios, compradores y aliados',
             onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ContactListScreen()),
+              MaterialPageRoute(
+                builder: (_) => const ContactListScreen(standalone: true),
+              ),
             ),
           ),
           _SettingsTile(

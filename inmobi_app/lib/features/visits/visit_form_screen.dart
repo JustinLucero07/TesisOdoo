@@ -21,6 +21,10 @@ class VisitFormScreen extends StatefulWidget {
   final String? initialClientName;
   final DateTime? initialDate;
 
+  /// Lead desde el que se agenda: la visita queda en "Propiedades visitadas"
+  /// de ese lead (también en Odoo).
+  final int? initialLeadId;
+
   const VisitFormScreen({
     super.key,
     this.existing,
@@ -29,6 +33,7 @@ class VisitFormScreen extends StatefulWidget {
     this.initialClientId,
     this.initialClientName,
     this.initialDate,
+    this.initialLeadId,
   });
 
   bool get isEdit => existing != null;
@@ -152,6 +157,8 @@ class _VisitFormScreenState extends State<VisitFormScreen> {
       'appointment_type': _appointmentType,
       'property_id': _property!.id,
       if (_client != null) 'client_id': _client!.id,
+      if (!widget.isEdit && widget.initialLeadId != null)
+        'lead_id': widget.initialLeadId,
       if (!widget.isEdit && _odoo.userId != null) 'user_id': _odoo.userId,
       'visit_notes': _notesCtrl.text.trim(),
       'location': _locationCtrl.text.trim(),

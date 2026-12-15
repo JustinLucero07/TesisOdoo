@@ -143,33 +143,24 @@ class VisitService {
     return visits.length;
   }
 
+  /// Visitas de un lead: las que tienen ese lead o las de su cliente. Antes
+  /// también traía todas las visitas de la propiedad de interés (de cualquier
+  /// cliente), y la misma propiedad salía repetida muchas veces.
   Future<List<Visit>> listForLead({
     int? leadId,
     int? partnerId,
     int? propertyId,
   }) async {
+    final conditions = <List<dynamic>>[
+      if (leadId != null) ['lead_id', '=', leadId],
+      if (partnerId != null) ['client_id', '=', partnerId],
+    ];
+    if (conditions.isEmpty) return const [];
     final domain = <dynamic>[
       ['appointment_type', '!=', false],
+      for (var i = 1; i < conditions.length; i++) '|',
+      ...conditions,
     ];
-    if (partnerId != null && propertyId != null) {
-      domain.addAll([
-        '|',
-        [
-          'partner_ids',
-          'in',
-          [partnerId],
-        ],
-        ['property_id', '=', propertyId],
-      ]);
-    } else if (partnerId != null) {
-      domain.add([
-        'partner_ids',
-        'in',
-        [partnerId],
-      ]);
-    } else if (propertyId != null) {
-      domain.add(['property_id', '=', propertyId]);
-    }
     final rows = await odoo.searchRead(
       model: 'calendar.event',
       domain: domain,
