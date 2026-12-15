@@ -219,21 +219,54 @@ class CalendarEvent(models.Model):
         return self.env['crm.lead']
 
     @api.model
-    def _estate_guess_lead_id(self, partner_id, property_id=False):
+    def _estate_guess_lead_id(self, partner_id, property_id=False, before=None):
         """Lead al que pertenece una visita que llegó sin él (por ejemplo, creada
-        desde la app): el del mismo cliente, preferiblemente el que tiene esta
-        propiedad como propiedad de interés; si no, el más reciente."""
+        desde la app). Solo se decide cuando no hay duda:
+          * el lead del cliente que tiene esta propiedad como de interés, o
+          * el único lead del cliente.
+        Si el cliente tiene varios leads y ninguno coincide, no se une a
+        ninguno (antes se tomaba el más reciente y caían visitas en leads que
+        no eran). [before]: solo leads que ya existían en esa fecha."""
         if not partner_id:
             return False
-        leads = self.env['crm.lead'].sudo().search([
-            ('partner_id', '=', partner_id),
-            ('type', '=', 'opportunity'),
-        ], order='write_date desc')
+        domain = [('partner_id', '=', partner_id), ('type', '=', 'opportunity')]
+        if before:
+            domain.append(('create_date', '<=', before))
+        leads = self.env['crm.lead'].sudo().with_context(active_test=False).search(
+            domain, order='write_date desc')
         if property_id:
             same = leads.filtered(lambda l: l.target_property_id.id == property_id)
             if same:
                 return same[0].id
-        return leads[:1].id or False
+        return leads.id if len(leads) == 1 else False
+
+    @api.model
+    def _estate_fix_lead_links(self):
+        """Arregla las visitas unidas a un lead que no les corresponde: una
+        visita creada antes de que existiera el lead no puede ser de ese lead.
+        Se sueltan y se vuelven a unir solo si no hay duda. Se escribe directo
+        para no disparar avisos ni sincronizaciones de calendario."""
+        cr = self.env.cr
+        cr.execute("""
+            SELECT e.id FROM calendar_event e
+            JOIN crm_lead l ON l.id = e.lead_id
+            WHERE e.create_date < l.create_date
+        """)
+        wrong = [r[0] for r in cr.fetchall()]
+        if wrong:
+            cr.execute("UPDATE calendar_event SET lead_id = NULL WHERE id = ANY(%s)", (wrong,))
+        cr.execute("""
+            SELECT id, client_id, property_id, create_date FROM calendar_event
+            WHERE lead_id IS NULL AND client_id IS NOT NULL AND appointment_type IS NOT NULL
+        """)
+        linked = 0
+        for event_id, client_id, property_id, created in cr.fetchall():
+            lead_id = self._estate_guess_lead_id(client_id, property_id, before=created)
+            if lead_id:
+                cr.execute("UPDATE calendar_event SET lead_id = %s WHERE id = %s", (lead_id, event_id))
+                linked += 1
+        self.env.invalidate_all()
+        return len(wrong), linked
 
     @api.model
     def default_get(self, fields_list):

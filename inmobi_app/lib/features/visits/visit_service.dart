@@ -143,17 +143,20 @@ class VisitService {
     return visits.length;
   }
 
-  /// Visitas de un lead: las que tienen ese lead o las de su cliente. Antes
-  /// también traía todas las visitas de la propiedad de interés (de cualquier
-  /// cliente), y la misma propiedad salía repetida muchas veces.
+  /// Visitas de un lead. Antes también traía las de la propiedad de interés
+  /// (de cualquier cliente) y la misma propiedad salía repetida muchas veces.
   Future<List<Visit>> listForLead({
     int? leadId,
     int? partnerId,
     int? propertyId,
   }) async {
+    // Solo las del lead: si el cliente tiene varios leads, sus visitas no se
+    // mezclan. Sin lead (no debería pasar) se usa el cliente.
     final conditions = <List<dynamic>>[
-      if (leadId != null) ['lead_id', '=', leadId],
-      if (partnerId != null) ['client_id', '=', partnerId],
+      if (leadId != null)
+        ['lead_id', '=', leadId]
+      else if (partnerId != null)
+        ['client_id', '=', partnerId],
     ];
     if (conditions.isEmpty) return const [];
     final domain = <dynamic>[
