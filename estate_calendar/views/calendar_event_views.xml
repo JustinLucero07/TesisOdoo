@@ -46,10 +46,21 @@
                     <field name="client_id" string="Cliente"
                            options="{'no_create': True}"
                            placeholder="Seleccionar cliente..."/>
+                    <field name="estate_client_lead_count" invisible="1"/>
+                    <!-- Al elegir el cliente se propone su lead; se puede cambiar.
+                         Solo se ofrecen los leads de ese cliente. -->
                     <field name="lead_id" string="Lead CRM"
-                           domain="[('type','=','opportunity')]"
+                           domain="[('type', '=', 'opportunity'), ('partner_id', '=?', client_id)]"
                            options="{'no_create': True}"
-                           placeholder="Lead CRM relacionado (opcional)"/>
+                           invisible="client_id and estate_client_lead_count == 0"
+                           placeholder="Lead del cliente (la visita sale en sus Propiedades visitadas)"/>
+                    <div colspan="2" class="alert alert-warning mb-2" role="alert"
+                         invisible="not client_id or estate_client_lead_count > 0">
+                        Este contacto <b>no tiene un lead</b>. Marca la opción para crearle uno
+                        con esta propiedad como propiedad de interés.
+                    </div>
+                    <field name="estate_create_lead"
+                           invisible="not client_id or estate_client_lead_count > 0"/>
                     <label for="whatsapp_reminder_value" string="Recordar antes de"/>
                     <div class="o_row">
                         <field name="whatsapp_reminder_value" class="oe_inline"
@@ -173,6 +184,9 @@
                 <filter name="filter_visits" string="Visitas Inmobiliarias" domain="[('property_id', '!=', False)]"/>
                 <filter name="filter_visits_done" string="Visitas Realizadas" domain="[('property_id', '!=', False), ('visit_state', '=', 'done')]"/>
                 <filter name="filter_visits_scheduled" string="Visitas Programadas" domain="[('property_id', '!=', False), ('visit_state', '=', 'scheduled')]"/>
+                <filter name="filter_no_lead" string="Citas sin lead"
+                        domain="[('appointment_type', '!=', False), ('lead_id', '=', False)]"
+                        help="Citas que no salen en las Propiedades visitadas de ningún lead: ábrelas y elige su lead."/>
                 <separator/>
                 <filter name="filter_today" string="Hoy" domain="[('start', '&gt;=', context_today().strftime('%Y-%m-%d')), ('start', '&lt;', (context_today() + relativedelta(days=1)).strftime('%Y-%m-%d'))]"/>
                 <filter name="filter_week" string="Esta Semana" domain="[('start', '&gt;=', (context_today() - relativedelta(days=context_today().weekday())).strftime('%Y-%m-%d')), ('start', '&lt;', (context_today() + relativedelta(days=7 - context_today().weekday())).strftime('%Y-%m-%d'))]"/>

@@ -14,6 +14,8 @@ class Visit {
   final String propertyName;
   final int? clientId;
   final String clientName;
+  final int? leadId;
+  final String leadName;
   final int? userId;
   final String userName;
   final String notes;
@@ -38,6 +40,8 @@ class Visit {
     required this.propertyName,
     this.clientId,
     required this.clientName,
+    this.leadId,
+    this.leadName = '',
     this.userId,
     this.userName = '',
     required this.notes,
@@ -61,6 +65,7 @@ class Visit {
     'visit_state',
     'property_id',
     'client_id',
+    'lead_id',
     'user_id',
     'visit_notes',
     'visit_result',
@@ -98,6 +103,8 @@ class Visit {
       propertyName: many2oneName(json['property_id']),
       clientId: json['client_id'] is List ? json['client_id'][0] as int : null,
       clientName: many2oneName(json['client_id']),
+      leadId: json['lead_id'] is List ? json['lead_id'][0] as int : null,
+      leadName: many2oneName(json['lead_id']),
       userId: json['user_id'] is List ? json['user_id'][0] as int : null,
       userName: many2oneName(json['user_id']),
       notes: asOdooString(json['visit_notes']),
@@ -131,6 +138,8 @@ class Visit {
     propertyName: propertyName,
     clientId: clientId,
     clientName: clientName,
+    leadId: leadId,
+    leadName: leadName,
     userId: userId,
     userName: userName,
     notes: notes,

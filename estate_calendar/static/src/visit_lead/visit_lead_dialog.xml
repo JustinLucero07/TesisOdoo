@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="estate_calendar.VisitNoLeadDialog">
+        <Dialog title="'Cita sin lead'" size="'md'">
+            <p>
+                <t t-if="props.clientName"><b t-esc="props.clientName"/></t>
+                <t t-else="">Este contacto</t>
+                no tiene un lead elegido para esta cita, así que no saldrá en las
+                <b>Propiedades visitadas</b> de ningún lead.
+            </p>
+            <p class="mb-0">¿Qué quieres hacer?</p>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="() => this.choose('create')">
+                    Crear lead
+                </button>
+                <button class="btn btn-secondary" t-on-click="() => this.choose('without')">
+                    Crear cita sin lead
+                </button>
+                <button class="btn btn-link" t-on-click="() => this.choose('cancel')">
+                    Cancelar
+                </button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

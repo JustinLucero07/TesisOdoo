@@ -72,3 +72,28 @@ class TestVisitLeadLink(TransactionCase):
         self.assertGreaterEqual(wrong, 1)
         visit.invalidate_recordset()
         self.assertNotEqual(visit.lead_id, self.lead_b)
+
+    def test_crear_lead_desde_la_cita(self):
+        nuevo = self.env['res.partner'].create({'name': 'Cliente sin lead'})
+        start = datetime.now() + timedelta(days=4)
+        visit = self.env['calendar.event'].create({
+            'name': 'Visita', 'start': start, 'stop': start + timedelta(hours=1),
+            'appointment_type': 'visit', 'property_id': self.prop_a.id,
+            'client_id': nuevo.id, 'estate_create_lead': True})
+        self.assertTrue(visit.lead_id)
+        self.assertEqual(visit.lead_id.partner_id, nuevo)
+        self.assertEqual(visit.lead_id.target_property_id, self.prop_a)
+        self.assertTrue(visit.lead_id.lead_source_id)
+        self.assertFalse(visit.estate_create_lead)
+        self.assertIn(visit, visit.lead_id.visit_ids)
+
+    def test_sin_lead_a_proposito_no_se_adivina(self):
+        visit = self._visit(self.prop_b, lead_id=False)
+        self.assertFalse(visit.lead_id)
+
+    def test_al_elegir_cliente_se_propone_su_lead(self):
+        Event = self.env['calendar.event']
+        self.assertEqual(Event._estate_suggest_lead_id(self.client.id, self.prop_a.id), self.lead_a.id)
+        # Sin coincidencia de propiedad: el más reciente (se puede cambiar)
+        self.assertIn(Event._estate_suggest_lead_id(self.client.id, False),
+                      (self.lead_a | self.lead_b).ids)

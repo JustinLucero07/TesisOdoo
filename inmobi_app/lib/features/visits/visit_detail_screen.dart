@@ -560,6 +560,14 @@ class _VisitDetailScreenState extends State<VisitDetailScreen> {
                   ),
                   child: Column(
                     children: [
+                      // De qué lead es (para cambiarlo: Editar la cita).
+                      _DetailRow(
+                        icon: Icons.flag_outlined,
+                        label: 'Lead',
+                        value: v.leadName.isNotEmpty
+                            ? v.leadName
+                            : 'Sin lead (edita la cita para elegirlo)',
+                      ),
                       if (v.userName.isNotEmpty)
                         _DetailRow(
                           icon: Icons.badge_outlined,

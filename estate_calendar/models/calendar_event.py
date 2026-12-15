@@ -101,6 +101,66 @@ class CalendarEvent(models.Model):
     lead_id = fields.Many2one(
         'crm.lead', string='Lead de Origen',
         help='Oportunidad CRM relacionada con esta visita.')
+    estate_create_lead = fields.Boolean(
+        string='Crear lead para esta visita', copy=False,
+        help='El contacto no tiene un lead: al guardar se crea uno con este '
+             'contacto y esta propiedad como propiedad de interés.')
+    estate_client_lead_count = fields.Integer(
+        compute='_compute_estate_client_lead_count')
+
+    @api.depends('client_id')
+    def _compute_estate_client_lead_count(self):
+        Lead = self.env['crm.lead']
+        for event in self:
+            event.estate_client_lead_count = Lead.search_count([
+                ('partner_id', '=', event.client_id.id), ('type', '=', 'opportunity'),
+            ]) if event.client_id else 0
+
+    @api.model
+    def _estate_suggest_lead_id(self, partner_id, property_id=False):
+        """Lead que se propone al elegir el contacto en la cita: el que tiene
+        esta propiedad de interés o, si no, el más reciente (se puede cambiar)."""
+        if not partner_id:
+            return False
+        leads = self.env['crm.lead'].search([
+            ('partner_id', '=', partner_id), ('type', '=', 'opportunity'),
+        ], order='write_date desc')
+        if property_id:
+            same = leads.filtered(lambda l: l.target_property_id.id == property_id)
+            if same:
+                return same[0].id
+        return leads[:1].id or False
+
+    @api.onchange('client_id', 'property_id')
+    def _onchange_estate_lead(self):
+        for event in self:
+            if not event.client_id:
+                continue
+            if event.lead_id and event.lead_id.partner_id == event.client_id:
+                continue
+            lead_id = self._estate_suggest_lead_id(event.client_id.id, event.property_id.id)
+            event.lead_id = lead_id or False
+            if lead_id:
+                event.estate_create_lead = False
+
+    def _estate_create_visit_lead(self):
+        """Crea el lead de la visita (contacto + propiedad de interés)."""
+        for event in self.filtered(lambda e: e.client_id and not e.lead_id):
+            source = self.env['estate.crm.lead.source'].sudo().get_by_code('other')
+            prop = event.property_id
+            name = event.client_id.name
+            if prop:
+                name = '%s - %s' % (name, prop.title or prop.name)
+            lead = self.env['crm.lead'].create({
+                'name': name,
+                'type': 'opportunity',
+                'partner_id': event.client_id.id,
+                'target_property_id': prop.id or False,
+                'user_id': (event.user_id or self.env.user).id,
+                'lead_source_id': source.id,
+            })
+            event.with_context(estate_skip_create_lead=True).write({
+                'lead_id': lead.id, 'estate_create_lead': False})
 
     # --- WhatsApp ---
     whatsapp_sent = fields.Boolean(
@@ -326,7 +386,8 @@ class CalendarEvent(models.Model):
         for vals in vals_list:
             # Visitas sin lead (las de la app no lo mandaban): se unen al lead
             # del cliente para que salgan en "Propiedades visitadas".
-            if not vals.get('lead_id') and vals.get('client_id') and vals.get('appointment_type'):
+            if ('lead_id' not in vals and not vals.get('estate_create_lead')
+                    and vals.get('client_id') and vals.get('appointment_type')):
                 vals['lead_id'] = self._estate_guess_lead_id(
                     vals['client_id'], vals.get('property_id'))
             if not vals.get('name'):
@@ -343,6 +404,7 @@ class CalendarEvent(models.Model):
                         name = f"Visita - {lead.name}"
                 vals['name'] = name
         events = super().create(vals_list)
+        events.filtered('estate_create_lead')._estate_create_visit_lead()
         for event in events:
             if event.appointment_type in ('visit', 'signing') or event.property_id:
                 lead = event._get_related_lead()
@@ -363,6 +425,8 @@ class CalendarEvent(models.Model):
 
     def write(self, vals):
         res = super().write(vals)
+        if vals.get('estate_create_lead') and not self.env.context.get('estate_skip_create_lead'):
+            self.filtered('estate_create_lead')._estate_create_visit_lead()
         # Si cambió la anticipación (o el asesor, que puede tener la suya),
         # se re-sincroniza el recordatorio nativo de Odoo.
         if {'whatsapp_reminder_value', 'whatsapp_reminder_unit', 'user_id'} & set(vals):

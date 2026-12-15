@@ -33,6 +33,7 @@
     'assets': {
         'web.assets_backend': [
             'estate_calendar/static/src/quick_search/*',
+            'estate_calendar/static/src/visit_lead/*',
         ],
     },
     'demo': [
